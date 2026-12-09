@@ -2,12 +2,14 @@
 import { rmSync } from 'node:fs';
 import { build } from 'vite';
 import { discoverTargets } from '../lib/discovery.mjs';
-import { createBuildConfigs } from '../lib/vite-config.mjs';
+import { splitEntries, createScriptConfig } from '../lib/vite-config.mjs';
+import { buildStyles } from '../lib/sass-builder.mjs';
 
 const projectRoot = process.cwd();
 
 async function main() {
     const watch = process.argv.includes('--watch');
+    const sourcemap = !process.argv.includes('--no-sourcemap');
     const mode = process.env.NODE_ENV || 'production';
     const targets = discoverTargets(projectRoot);
 
@@ -16,15 +18,26 @@ async function main() {
         return;
     }
 
+    const scriptConfigs = [];
+
     for (const target of targets) {
         rmSync(target.outDir, { recursive: true, force: true });
+
+        const { scripts, styles } = splitEntries(target.entries);
+        const options = { root: projectRoot, watch, mode, sourcemap };
+
+        buildStyles(target, styles, options);
+
+        if (scripts.length > 0) {
+            scriptConfigs.push(createScriptConfig(target, options, scripts));
+        }
     }
 
-    const configs = targets.flatMap((target) =>
-        createBuildConfigs(target, { root: projectRoot, watch, mode })
-    );
-
-    await Promise.all(configs.map((config) => build(config)));
+    if (scriptConfigs.length > 0) {
+        await Promise.all(scriptConfigs.map((config) => build(config)));
+    } else if (watch) {
+        setInterval(() => {}, 1 << 30);
+    }
 }
 
 main().catch((error) => {

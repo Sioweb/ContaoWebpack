@@ -29,5 +29,8 @@
   "dependencies": {
     "sass": "^1.80.0",
     "vite": "^6.0.0"
+  },
+  "devDependencies": {
+    "vite-plugin-css-sourcemap": "*"
   }
 }
