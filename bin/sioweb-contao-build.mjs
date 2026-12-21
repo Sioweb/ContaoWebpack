@@ -11,7 +11,7 @@ const projectRoot = process.cwd();
 async function main() {
     const watch = process.argv.includes('--watch');
     const sourcemap = !process.argv.includes('--no-sourcemap');
-    const noPublic = !process.argv.includes('--no-public');
+    const noPublic = process.argv.includes('--no-public');
     const mode = process.env.NODE_ENV || 'production';
     const targets = discoverTargets(projectRoot);
 
