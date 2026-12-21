@@ -4,12 +4,14 @@ import { build } from 'vite';
 import { discoverTargets } from '../lib/discovery.mjs';
 import { splitEntries, createScriptConfig } from '../lib/vite-config.mjs';
 import { buildStyles } from '../lib/sass-builder.mjs';
+import { ensurePublicMarker } from '../lib/public-marker.mjs';
 
 const projectRoot = process.cwd();
 
 async function main() {
     const watch = process.argv.includes('--watch');
     const sourcemap = !process.argv.includes('--no-sourcemap');
+    const noPublic = !process.argv.includes('--no-public');
     const mode = process.env.NODE_ENV || 'production';
     const targets = discoverTargets(projectRoot);
 
@@ -22,6 +24,9 @@ async function main() {
 
     for (const target of targets) {
         rmSync(target.outDir, { recursive: true, force: true });
+        if (!noPublic) {
+            ensurePublicMarker(target.outDir);
+        }
 
         const { scripts, styles } = splitEntries(target.entries);
         const options = { root: projectRoot, watch, mode, sourcemap };
